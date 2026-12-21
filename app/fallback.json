@@ -1,0 +1,12 @@
+{
+  "bangalore": [
+    {"id": "f1", "name": "Cubbon Park", "category": "activity", "lat": 12.9763, "lon": 77.5929, "est_cost": 0, "tags": ["walks", "nature"]},
+    {"id": "f2", "name": "Lalbagh Botanical Garden", "category": "activity", "lat": 12.9507, "lon": 77.5848, "est_cost": 50, "tags": ["walks", "nature"]},
+    {"id": "f3", "name": "National Gallery of Modern Art", "category": "activity", "lat": 12.9896, "lon": 77.5881, "est_cost": 20, "tags": ["art", "quiet"]},
+    {"id": "f4", "name": "Blossom Book House", "category": "activity", "lat": 12.9750, "lon": 77.6050, "est_cost": 300, "tags": ["books", "quiet"]},
+    {"id": "f5", "name": "Ranga Shankara", "category": "activity", "lat": 12.9116, "lon": 77.5857, "est_cost": 300, "tags": ["theatre", "music"]},
+    {"id": "f6", "name": "MTR (Lalbagh Road)", "category": "food", "lat": 12.9553, "lon": 77.5857, "est_cost": 300, "tags": ["vegetarian", "south indian"]},
+    {"id": "f7", "name": "Vidyarthi Bhavan", "category": "food", "lat": 12.9450, "lon": 77.5713, "est_cost": 150, "tags": ["vegetarian", "south indian"]},
+    {"id": "f8", "name": "Brahmin's Coffee Bar", "category": "food", "lat": 12.9549, "lon": 77.5686, "est_cost": 80, "tags": ["vegetarian", "coffee"]}
+  ]
+}

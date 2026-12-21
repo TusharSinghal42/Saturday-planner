@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfect Saturday Planner</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+<style>
+  :root {
+    --ink: #231c33; --muted: #746d85; --line: #ebe5f0; --card: #fff;
+    --accent: #6c3ef4; --accent-soft: #f1ecfe; --sun: #ff8a4c;
+    --warn: #8a5300; --warn-bg: #fff3dc; --bad: #a32d2d;
+    --grad: linear-gradient(135deg, #6c3ef4, #e0529c 60%, #ff8a4c);
+    --shadow: 0 6px 24px rgba(60, 30, 100, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); font: 15px/1.55 system-ui, -apple-system, sans-serif;
+    background: radial-gradient(900px 500px at 0% 0%, #ffe9dc 0, transparent 60%),
+                radial-gradient(900px 600px at 100% 10%, #ece3ff 0, transparent 60%), #faf8fc;
+    height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hidden { display: none !important; }
+  .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: 14px 0; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .logo { width: 36px; height: 36px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; font-size: 19px; }
+  .ghost { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; font-size: 13px; }
+  .ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+
+  #scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  #chat { padding-top: 8px; padding-bottom: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+  .hero { text-align: center; padding: 5vh 0 8px; }
+  .hero h1 { font-size: clamp(28px, 6vw, 42px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -.02em; }
+  .hero h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: var(--muted); margin: 0 0 26px; }
+  .examples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
+  .examples button { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; text-align: left; box-shadow: var(--shadow); transition: transform .15s, border-color .15s; }
+  .examples button:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .examples b { display: block; }
+  .examples small { color: var(--muted); }
+  .examples i { font-style: normal; font-size: 24px; display: block; margin-bottom: 6px; }
+  @media (max-width: 600px) { .examples { grid-template-columns: 1fr; } .hero { padding-top: 8px; } }
+
+  .msg { animation: rise .25s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .user { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 18px 18px 4px 18px; white-space: pre-wrap; }
+  .bot { align-self: stretch; }
+  .bubble { display: inline-block; background: var(--card); border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; padding: 11px 16px; box-shadow: var(--shadow); }
+  .bubble.error { color: var(--bad); }
+  .loader { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .loader-top { display: flex; align-items: center; gap: 14px; }
+  .orb { position: relative; width: 46px; height: 46px; flex: none; display: grid; place-items: center; font-size: 20px; }
+  .orb::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent, #6c3ef4, #e0529c, #ff8a4c);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { font-weight: 600; }
+  .status-sub { color: var(--muted); font-size: 13px; }
+  .bar { height: 6px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; margin: 14px 0 18px; }
+  .bar div { height: 100%; width: 5%; background: var(--grad); border-radius: 99px; transition: width .6s ease; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { filter: brightness(1.3); } }
+  .ghost-stop { display: grid; grid-template-columns: 34px 1fr; gap: 12px; margin-top: 12px; }
+  .shimmer { border-radius: 8px; background: linear-gradient(90deg, #f0ecf5 25%, #faf8fc 50%, #f0ecf5 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .ghost-stop .circle { width: 34px; height: 34px; border-radius: 50%; }
+  .ghost-stop .line { height: 12px; margin: 5px 0 9px; }
+  .ghost-stop .line.short { width: 45%; }
+  @media (prefers-reduced-motion: reduce) { .orb::before, .bar div, .shimmer, .msg { animation: none; } }
+
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+  .plan-head { background: var(--grad); color: #fff; padding: 18px 20px; }
+  .plan-head h2 { margin: 0 0 12px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stat { background: rgba(255,255,255,.2); border-radius: 12px; padding: 6px 12px; font-size: 13px; }
+  .stat b { font-size: 16px; margin-right: 4px; }
+  .plan-body { padding: 18px 20px; }
+  .notice { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 9px 12px; margin-bottom: 14px; font-size: 14px; }
+  .stop { display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  .stop h3 { margin: 4px 0 2px; font-size: 17px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .stop p { margin: 6px 0; }
+  .stop a, .actions a { color: var(--accent); font-size: 13px; text-decoration: none; font-weight: 600; }
+  .travel { margin: 4px 0 4px 16px; padding: 8px 0 8px 29px; border-left: 2px dashed #d9cffa; color: var(--muted); font-size: 13px; }
+  .tradeoffs { background: #fff6ef; border-left: 3px solid var(--sun); border-radius: 10px; padding: 10px 14px; margin-top: 16px; font-size: 14px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 16px; }
+
+  details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  summary { cursor: pointer; padding-left: 4px; }
+  details ol { list-style: none; margin: 8px 0 0; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  details li { display: flex; gap: 10px; padding: 2px 0; }
+  details time { min-width: 36px; font-variant-numeric: tabular-nums; }
+
+  #composer { padding: 0 0 16px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 10px; box-shadow: 0 8px 32px rgba(60, 30, 100, .12); }
+  .tabs { display: inline-flex; background: var(--accent-soft); border-radius: 99px; padding: 3px; margin-bottom: 8px; }
+  .tabs button { border: 0; background: none; border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .chatbox { display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; border: 0; resize: none; padding: 9px 8px; background: transparent; max-height: 120px; }
+  textarea:focus { outline: none; }
+  .send { border: 0; background: var(--grad); color: #fff; font-weight: 700; border-radius: 14px; padding: 10px 18px; }
+
+  #detailsForm { max-height: 50vh; overflow-y: auto; padding: 2px 6px; }
+  .field { margin-bottom: 12px; }
+  .field > label, .legend { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .field output { color: var(--accent); }
+  input[type="text"] { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .two { grid-template-columns: 1fr; gap: 0; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #detailsForm .send { width: 100%; margin-top: 2px; }
+  .head-actions { display: flex; gap: 8px; }
+  .ghost.liked { background: #ffeef4; border-color: #e0529c; color: #b82a73; }
+  dialog { width: min(560px, 92vw); max-height: 80vh; border: 0; border-radius: 22px; padding: 18px; color: var(--ink); box-shadow: 0 20px 60px rgba(40, 10, 80, .25); }
+  dialog::backdrop { background: rgba(35, 28, 51, .4); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .saved { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .saved p { margin: 0 0 6px; font-weight: 600; }
+  .saved ol { margin: 6px 0 10px; padding-left: 20px; }
+  .saved a { color: var(--accent); text-decoration: none; }
+  .credit { text-align: center; color: var(--muted); font-size: 11px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><div class="logo">☀️</div>Saturday Planner</div>
+    <div class="head-actions">
+      <button class="ghost hidden" id="savedButton" type="button"></button>
+      <button class="ghost hidden" id="reset" type="button">+ New plan</button>
+    </div>
+  </div>
+</header>
+
+<div id="scroll">
+  <div class="wrap" id="chat">
+    <section class="hero" id="hero">
+      <h1>Make your Saturday<br><span>actually good.</span></h1>
+      <p>Tell me how you feel. I'll plan it around real places, your budget and your time.</p>
+      <div class="examples">
+        <button type="button" data-example="normal"><i>🌿</i><b>Tired but curious</b><small>Bangalore · ₹2000 · 4 hrs · veg</small></button>
+        <button type="button" data-example="tight"><i>🪙</i><b>Almost broke</b><small>Bangalore · ₹150 · 5 hrs</small></button>
+        <button type="button" data-example="vague"><i>🤔</i><b>No idea yet</b><small>"Plan something fun for me"</small></button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="composer">
+  <div class="wrap">
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="chatTab" aria-selected="true">💬 Chat</button>
+        <button type="button" role="tab" id="detailsTab" aria-selected="false">🎛️ Pick details</button>
+      </div>
+
+      <form class="chatbox" id="chatForm">
+        <textarea id="message" rows="1" maxlength="500" aria-label="Your message" placeholder="I'm in Pune with ₹1500 and 5 hours. I love art and coffee."></textarea>
+        <button class="send">Send</button>
+      </form>
+
+      <form id="detailsForm" class="hidden">
+        <div class="field">
+          <label for="city">City</label>
+          <input type="text" id="city" maxlength="80" placeholder="e.g. Bangalore">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="budget">Budget <output id="budgetOut">₹2000</output></label>
+            <input type="range" id="budget" min="0" max="5000" step="50" value="2000">
+          </div>
+          <div class="field">
+            <label for="hours">Time <output id="hoursOut">4 hours</output></label>
+            <input type="range" id="hours" min="1" max="12" step="0.5" value="4">
+          </div>
+        </div>
+        <div class="field"><span class="legend">Mood</span><div class="chips" id="mood" data-single></div></div>
+        <div class="field"><span class="legend">Interests</span><div class="chips" id="interests"></div></div>
+        <div class="field"><span class="legend">Constraints</span><div class="chips" id="constraints"></div></div>
+        <button class="send">✨ Plan my Saturday</button>
+      </form>
+    </div>
+    <div class="credit">Costs and travel times are estimates</div>
+  </div>
+</div>
+
+<dialog id="savedDialog" aria-label="Saved plans">
+  <div class="dialog-head"><b>❤️ Plans you're interested in</b><button class="ghost" id="closeSaved" type="button">Close</button></div>
+  <div id="savedList"></div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const CHIPS = {
+  mood: { "😴 Tired": "tired but wants to do something fun", "😌 Relaxed": "relaxed", "⚡ Energetic": "energetic",
+          "🧭 Curious": "curious and exploratory", "🥳 Social": "social" },
+  interests: { "🍜 Food": "food", "🎵 Music": "music", "🚶 Walks": "walks", "🎨 Art": "art", "📚 Books": "books",
+               "☕ Coffee": "coffee", "🏛️ History": "history", "🎬 Movies": "movies" },
+  constraints: { "🥗 Vegetarian": "vegetarian", "🌱 Vegan": "vegan", "🤫 Avoid crowds": "avoid crowded places" },
+};
+
+const EXAMPLES = {
+  normal: { label: "I'm in Bangalore with ₹2000 and 4 hours. Tired, but I want to do something fun. I like food, music and walks. Vegetarian, no crowds please.",
+            request: { city: "Bangalore", budget: 2000, hours: 4, mood: "tired but wants to do something fun",
+                       interests: ["food", "music", "walks"], constraints: ["vegetarian", "avoid crowded places"] } },
+  tight:  { label: "Bangalore, 5 hours, but only ₹150. I like walks and food.",
+            request: { city: "Bangalore", budget: 150, hours: 5, interests: ["walks", "food"] } },
+  vague:  { label: "Plan something fun for me", request: { text: "Plan something fun for me" } },
+};
+
+let lastRequest = null;   // the request behind the latest reply
+let lastPrefs = null;     // preferences behind the latest plan, for follow-ups
+let pendingQuestion = ""; // set while we wait for the user to answer
+let seenPlaces = [];      // so "Try another plan" can avoid them
+let busy = false;
+
+// Text from users and public data is always inserted as text, never as HTML.
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter((c) => c !== null && c !== ""));
+  return node;
+}
+
+function link(text, href) {
+  const a = el("a", "", text);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
+function scrollTo(node) {
+  node.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- Saved plans (kept in this browser only; there is no database) ----------
+
+const STORE = "saturday-planner-saved";
+
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
+}
+
+function storeSaved(plans) {
+  try { localStorage.setItem(STORE, JSON.stringify(plans)); } catch { /* storage blocked: keep going */ }
+  refreshSaved(plans);
+}
+
+// The same set of places counts as the same plan.
+const planId = (stops) => stops.map((s) => s.name).sort().join("|");
+const mapSearch = (query) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+function refreshSaved(plans = loadSaved()) {
+  $("savedButton").textContent = `❤️ Saved (${plans.length})`;
+  $("savedButton").classList.toggle("hidden", plans.length === 0);
+
+  document.querySelectorAll(".like").forEach((button) => {
+    const liked = plans.some((p) => p.id === button.dataset.plan);
+    button.textContent = liked ? "❤️ Interested" : "🤍 I'm interested";
+    button.classList.toggle("liked", liked);
+    button.setAttribute("aria-pressed", liked);
+  });
+
+  $("savedList").replaceChildren(...plans.map((plan) => {
+    const list = el("ol", "", ...plan.stops.map((s) => el("li", "", link(s.name, mapSearch(s.map_query)))));
+    const remove = el("button", "ghost", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", () => storeSaved(loadSaved().filter((p) => p.id !== plan.id)));
+    return el("div", "saved", el("p", "", plan.summary), el("div", "meta", `${plan.city} · about ₹${plan.cost}`), list, remove);
+  }));
+  if (!plans.length) $("savedList").append(el("div", "meta", "Nothing saved yet."));
+}
+
+function toggleSaved(event) {
+  const { stops, estimate, preferences } = event.data;
+  const id = planId(stops);
+  const plans = loadSaved();
+  const others = plans.filter((p) => p.id !== id);
+  if (others.length < plans.length) return storeSaved(others);
+  storeSaved([{
+    id, summary: event.message, city: preferences.city, cost: estimate.total_cost,
+    stops: stops.map(({ name, map_query }) => ({ name, map_query })),
+  }, ...others]);
+}
+
+// ---------- Rendering ----------
+
+function stepsBlock(steps) {
+  const list = el("ol");
+  for (const step of steps) {
+    list.append(el("li", "", el("time", "", ((step.data.elapsed_ms || 0) / 1000).toFixed(1) + "s"), el("span", "", step.message)));
+  }
+  const seconds = ((steps.at(-1)?.data.elapsed_ms || 0) / 1000).toFixed(1);
+  return el("details", "", el("summary", "", `How I planned this · ${steps.length} step${steps.length === 1 ? "" : "s"} · ${seconds}s`), list);
+}
+
+function planCard(event, request) {
+  const { stops, estimate, tradeoffs, budget, hours } = event.data;
+  const stat = (value, label) => el("div", "stat", el("b", "", value), label);
+
+  const head = el("div", "plan-head", el("h2", "", event.message), el("div", "stats",
+    stat(`₹${estimate.total_cost}`, `of ₹${budget}`),
+    stat(`${(estimate.total_minutes / 60).toFixed(1)}h`, `of ${hours}h`),
+    stat(`${estimate.travel_minutes}m`, "travel"),
+  ));
+
+  const body = el("div", "plan-body");
+  if (stops.some((s) => s.source === "fallback"))
+    body.append(el("div", "notice", "Live place data was unavailable, so this uses a saved list of places."));
+
+  stops.forEach((stop, i) => {
+    if (stop.travel) {
+      const how = stop.travel.cost ? `🛺 ${stop.travel.minutes} min ride · about ₹${stop.travel.cost}` : `🚶 ${stop.travel.minutes ? `${stop.travel.minutes} min walk` : "Right next door"}`;
+      body.append(el("div", "travel", how));
+    }
+    body.append(el("article", "stop",
+      el("div", "dot", String(i + 1)),
+      el("div", "",
+        el("h3", "", stop.name),
+        el("div", "meta", `${stop.minutes} min · ${stop.cost ? `about ₹${stop.cost}` : "free"}`),
+        el("p", "", stop.why),
+        link("View on map ↗", mapSearch(stop.map_query)),
+      ),
+    ));
+  });
+
+  if (tradeoffs) body.append(el("div", "tradeoffs", el("b", "", "Trade-offs: "), tradeoffs));
+
+  const like = el("button", "ghost like");
+  like.type = "button";
+  like.dataset.plan = planId(stops);
+  like.addEventListener("click", () => toggleSaved(event));
+
+  const another = el("button", "ghost another", "🔄 Show more plans");
+  another.type = "button";
+  another.addEventListener("click", () => {
+    if (busy) return;
+    say("Show me another plan");
+    run({ ...request, exclude: [...new Set(seenPlaces)].slice(-100) });
+  });
+  const actions = el("div", "actions", like, another);
+  if (stops.length > 1)
+    actions.append(link("Open full route ↗", "https://www.google.com/maps/dir/" + stops.map((s) => encodeURIComponent(s.map_query)).join("/")));
+  body.append(actions, el("div", "credit", "Map data © OpenStreetMap contributors · Powered by Geoapify"));
+
+  return el("div", "plan", head, body);
+}
+
+// ---------- Loader ----------
+
+// How far along each step is, matched against the start of the server's message.
+const STAGES = [
+  ["Reading", "📝", 10], ["Searching", "🗺️", 25], ["Choosing", "📍", 40], ["Leaving out", "📍", 45],
+  ["Found", "📍", 50], ["Designing", "✨", 65], ["Checking", "🔍", 85], ["Everything fits", "✅", 95],
+  ["Adjusting", "🔧", 70], ["Looking for more", "💸", 70], ["Refining", "✨", 75],
+  ["Fine-tuning", "🔧", 90], ["Picking", "📍", 90],
+];
+
+function createLoader() {
+  const icon = el("span", "", "☀️");
+  const status = el("div", "status", "Warming up…");
+  const fill = el("div");
+  const ghost = () => el("div", "ghost-stop", el("div", "circle shimmer"),
+    el("div", "", el("div", "line short shimmer"), el("div", "line shimmer")));
+  const node = el("div", "loader",
+    el("div", "loader-top", el("div", "orb", icon),
+      el("div", "", status, el("div", "status-sub", "Planning your Saturday"))),
+    el("div", "bar", fill), ghost(), ghost());
+  node.setAttribute("role", "status");
+
+  let progress = 5;
+  const update = (message) => {
+    status.textContent = message + "…";
+    const stage = STAGES.find(([start]) => message.startsWith(start));
+    if (!stage) return;
+    icon.textContent = stage[1];
+    progress = Math.max(progress, stage[2]); // the bar never goes backwards
+    fill.style.width = progress + "%";
+  };
+  return { node, update };
+}
+
+// ---------- Talking to the server ----------
+
+function say(text) {
+  $("hero").classList.add("hidden");
+  $("reset").classList.remove("hidden");
+  const bubble = el("div", "msg user", text);
+  $("chat").append(bubble);
+  scrollTo(bubble);
+}
+
+function setBusy(value) {
+  busy = value;
+  document.querySelectorAll(".send, .another, #reset").forEach((b) => (b.disabled = value));
+}
+
+async function run(request) {
+  setBusy(true);
+  lastRequest = request;
+  pendingQuestion = "";
+
+  // One reply: shows the loader while working, then the result.
+  const loader = createLoader();
+  const reply = el("div", "msg bot", loader.node);
+  $("chat").append(reply);
+  scrollTo(reply);
+
+  const steps = [];
+  let finished = false;
+  const finish = (content) => {
+    finished = true;
+    reply.replaceChildren(content, ...(steps.length ? [stepsBlock(steps)] : []));
+    scrollTo(reply);
+  };
+
+  const handle = (event) => {
+    if (event.type === "trace") {
+      steps.push(event);
+      loader.update(event.message);
+    } else if (event.type === "plan") {
+      lastPrefs = event.data.preferences;
+      seenPlaces.push(...event.data.stops.map((s) => s.name));
+      finish(planCard(event, request));
+      refreshSaved(); // sets the label on the new Interested button
+      $("message").placeholder = "Try “make it cheaper”";
+    } else if (event.type === "question") {
+      pendingQuestion = event.message;
+      finish(el("div", "bubble", event.message));
+      showTab("chat");
+      $("message").placeholder = "e.g. Bangalore, around ₹1000";
+      $("message").focus();
+    } else {
+      finish(el("div", event.type === "error" ? "bubble error" : "bubble", event.message));
+    }
+  };
+
+  try {
+    // fetch rather than EventSource, because EventSource cannot send a POST.
+    const response = await fetch("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    const problems = { 422: "Please check your inputs.", 429: "That's a lot of requests. Wait a minute and try again." };
+    if (!response.ok) throw new Error(problems[response.status] || "The server had a problem. Try again.");
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const messages = buffer.split("\n\n");
+      buffer = messages.pop(); // the last piece may be incomplete
+      for (const message of messages) handle(JSON.parse(message.replace(/^data: /, "")));
+    }
+    if (!finished) throw new Error("The reply was cut off. Please try again.");
+  } catch (error) {
+    finish(el("div", "bubble error", error instanceof TypeError ? "Lost the connection. Please try again." : error.message));
+  } finally {
+    setBusy(false);
+  }
+}
+
+// The server keeps no memory, so each message carries the context it needs.
+function requestFromChat(message) {
+  if (pendingQuestion) {
+    const text = `${lastRequest.text || ""}\nQuestion: ${pendingQuestion}\nAnswer: ${message}`.trim();
+    return { ...lastRequest, text: text.slice(-1000) };
+  }
+  if (lastPrefs) {
+    return { text: `Current preferences: ${JSON.stringify(lastPrefs)}\nChange: ${message}`.slice(-1000) };
+  }
+  return { text: message };
+}
+
+// ---------- Inputs ----------
+
+function showTab(name) {
+  const chat = name === "chat";
+  $("chatForm").classList.toggle("hidden", !chat);
+  $("detailsForm").classList.toggle("hidden", chat);
+  $("chatTab").setAttribute("aria-selected", chat);
+  $("detailsTab").setAttribute("aria-selected", !chat);
+}
+$("chatTab").addEventListener("click", () => showTab("chat"));
+$("detailsTab").addEventListener("click", () => showTab("details"));
+
+for (const [group, options] of Object.entries(CHIPS)) {
+  for (const [label, value] of Object.entries(options)) {
+    const chip = el("button", "", label);
+    chip.type = "button";
+    chip.dataset.value = value;
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", () => {
+      const on = chip.getAttribute("aria-pressed") !== "true";
+      if ($(group).hasAttribute("data-single"))
+        $(group).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+      chip.setAttribute("aria-pressed", on);
+    });
+    $(group).append(chip);
+  }
+}
+const picked = (group) => [...$(group).querySelectorAll('[aria-pressed="true"]')].map((b) => b.dataset.value);
+
+$("budget").addEventListener("input", () => ($("budgetOut").textContent = `₹${$("budget").value}`));
+$("hours").addEventListener("input", () => ($("hoursOut").textContent = `${$("hours").value} hours`));
+
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const message = $("message").value.trim();
+  if (!message || busy) return;
+  const request = requestFromChat(message);
+  $("message").value = "";
+  say(message);
+  run(request);
+});
+
+$("message").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $("chatForm").requestSubmit();
+  }
+});
+
+$("detailsForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const request = {
+    city: $("city").value.trim() || null,
+    budget: Number($("budget").value),
+    hours: Number($("hours").value),
+    mood: picked("mood")[0] || "",
+    interests: picked("interests"),
+    constraints: picked("constraints"),
+  };
+  const parts = [request.city || "City not set", `₹${request.budget}`, `${request.hours} hours`,
+                 request.mood, request.interests.join(", "), request.constraints.join(", ")];
+  say(parts.filter(Boolean).join(" · "));
+  showTab("chat");
+  run(request);
+});
+
+document.querySelectorAll("[data-example]").forEach((button) =>
+  button.addEventListener("click", () => {
+    if (busy) return;
+    const { label, request } = EXAMPLES[button.dataset.example];
+    say(label);
+    run(request);
+  }),
+);
+
+$("reset").addEventListener("click", () => location.reload());
+$("savedButton").addEventListener("click", () => $("savedDialog").showModal());
+$("closeSaved").addEventListener("click", () => $("savedDialog").close());
+refreshSaved();
+</script>
+</body>
+</html>

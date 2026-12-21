@@ -1,0 +1,8 @@
+# Never upload secrets or local files.
+.env
+.env.*
+.venv
+__pycache__
+plan.text
+plan.original.text
+demo.py
